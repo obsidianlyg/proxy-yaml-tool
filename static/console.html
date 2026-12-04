@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>订阅控制台 · Proxy YAML</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/console.css">
+  <script src="/console.js" defer></script>
+</head>
+<body class="console-body">
+  <header class="console-header">
+    <a class="console-brand brand" href="/" aria-label="Proxy YAML 订阅控制台">
+      <span class="brand-mark" aria-hidden="true">P<span>Y</span></span>
+      <strong>Proxy YAML</strong>
+    </a>
+    <nav class="console-nav" aria-label="主导航">
+      <button type="button" data-view="subscriptions" class="active">订阅</button>
+      <button type="button" data-view="users" id="nav-users" hidden>用户</button>
+      <button type="button" data-view="settings" id="nav-settings" hidden>检测设置</button>
+    </nav>
+    <div class="console-user">
+      <span><strong id="user-label">—</strong> · <span id="user-role">—</span></span>
+      <button type="button" id="change-password" class="ghost-button">修改密码</button>
+      <button type="button" id="logout" class="ghost-button">退出</button>
+    </div>
+  </header>
+
+  <div class="console-shell">
+    <aside class="console-sidebar" aria-label="订阅列表">
+      <div class="sidebar-head"><span>订阅</span><button type="button" id="new-sub" class="icon-button" title="新建订阅" aria-label="新建订阅">+</button></div>
+      <div id="sub-list" class="sub-list"></div>
+      <div class="sidebar-foot"><span id="mihomo-light" class="status-light"></span><span id="mihomo-label">检测内核未知</span></div>
+    </aside>
+
+    <main class="console-main">
+      <div id="notice" class="console-notice" hidden></div>
+
+      <section id="subscription-view" class="console-view" aria-label="订阅管理">
+        <div id="no-sub" class="empty-state" hidden>
+          <h2>还没有订阅</h2>
+          <p>创建第一个订阅后，可以导入分享链接或节点 YAML，再把生成的地址添加到 Clash Verge 或 v2rayN。</p>
+          <button type="button" id="empty-new-sub" class="button primary-button">新建订阅</button>
+        </div>
+
+        <div id="sub-detail" hidden>
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Subscription</p>
+              <h1 id="sub-name">—</h1>
+              <p class="meta" id="sub-meta"></p>
+            </div>
+            <div class="actions">
+              <button type="button" id="import-button" class="button primary-button">导入节点</button>
+              <button type="button" id="check-all-button" class="button ghost-button">检测全部</button>
+              <button type="button" id="yaml-button" class="button ghost-button">预览 YAML</button>
+              <button type="button" id="token-button" class="button ghost-button">重置地址</button>
+              <button type="button" id="toggle-button" class="button ghost-button">停用</button>
+              <button type="button" id="delete-sub-button" class="button ghost-button danger-button">删除</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card"><span>节点总数</span><strong id="stat-nodes">0</strong><small>个托管节点</small></div>
+            <div class="stat-card"><span>可用节点</span><strong id="stat-available">0</strong><small>最近一次检测</small></div>
+            <div class="stat-card"><span>平均延迟</span><strong id="stat-latency">—</strong><small>优先代理延迟</small></div>
+            <div class="stat-card"><span>最近检测</span><strong id="stat-checked" class="mono">—</strong><small>全部节点</small></div>
+          </div>
+
+          <section class="section-card" aria-labelledby="urls-title">
+            <div class="section-head"><h2 id="urls-title">订阅地址</h2><span>地址含访问令牌，请按密码保管</span></div>
+            <div class="section-body">
+              <div class="url-grid">
+                <div class="url-card">
+                  <label for="url-clash">Clash Verge / Mihomo</label>
+                  <div class="url-row"><input id="url-clash" readonly aria-label="Clash 订阅地址"><button type="button" id="copy-clash" class="ghost-button">复制</button></div>
+                </div>
+                <div class="url-card">
+                  <label for="url-v2ray">v2rayN 分享订阅</label>
+                  <div class="url-row"><input id="url-v2ray" readonly aria-label="v2rayN 订阅地址"><button type="button" id="copy-v2ray" class="ghost-button">复制</button></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div id="job-banner" class="job-banner" hidden>
+            <strong>检测中</strong>
+            <span id="job-text">0 / 0</span>
+            <span class="job-track"><span id="job-fill" class="job-fill"></span></span>
+            <button type="button" id="job-cancel" class="ghost-button">取消</button>
+          </div>
+
+          <section class="section-card" aria-labelledby="nodes-title">
+            <div class="section-head"><h2 id="nodes-title">节点</h2><span id="node-count-label">0 个节点</span></div>
+            <div class="batch-bar">
+              <label class="check-row"><input type="checkbox" id="select-all">全选</label>
+              <span id="selected-count">未选择</span>
+              <span class="spacer"></span>
+              <button type="button" id="delete-selected" class="ghost-button danger-button" disabled>删除选中</button>
+            </div>
+            <div id="node-empty" class="empty-state" hidden>
+              <h2>还没有节点</h2>
+              <p>粘贴分享链接或节点 YAML，节点会保存到当前订阅并自动去重。</p>
+            </div>
+            <div class="table-wrap">
+              <table class="node-table nodes-table">
+                <thead>
+                  <tr><th><span class="sr-only">选择</span></th><th>节点</th><th>协议</th><th>状态</th><th>延迟</th><th>速度</th><th>最近检测</th><th>操作</th></tr>
+                </thead>
+                <tbody id="node-rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="users-view" class="console-view" aria-label="用户管理" hidden>
+        <div class="view-head">
+          <div><p class="eyebrow">Administration</p><h1>用户管理</h1><p class="meta">系统不开放注册，只能由管理员创建账号。密码使用 Argon2id 加盐存储。</p></div>
+          <div class="actions"><button type="button" id="new-user" class="button primary-button">创建用户</button></div>
+        </div>
+        <section class="section-card">
+          <div class="section-head"><h2>账号列表</h2><span>首次登录必须修改密码</span></div>
+          <div class="table-wrap">
+            <table class="node-table">
+              <thead><tr><th>用户名</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+              <tbody id="user-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="settings-view" class="console-view" aria-label="检测设置" hidden>
+        <div class="view-head">
+          <div><p class="eyebrow">Health Checks</p><h1>检测设置</h1><p class="meta">手动检测始终可用；自动检测按订阅周期执行，后台不会阻塞网页请求。</p></div>
+        </div>
+        <section class="section-card">
+          <div class="section-head"><h2>内核状态</h2><span id="mihomo-status">未知</span></div>
+          <div class="section-body"><p class="hint" id="mihomo-hint"></p></div>
+        </section>
+        <form id="settings-form" class="section-card">
+          <div class="section-head"><h2>检测参数</h2><span>仅管理员可修改</span></div>
+          <div class="section-body">
+            <div class="form-grid">
+              <label class="check-row full"><input type="checkbox" id="auto-check"><span>启用自动检测<small class="hint">按订阅逐个创建后台任务；间隔小于一分钟会按一分钟处理。</small></span></label>
+              <label class="field"><span>检测间隔（分钟）</span><input id="interval" type="number" min="1" max="1440" step="1" required></label>
+              <label class="field"><span>单节点超时（秒）</span><input id="timeout" type="number" min="1" max="60" step="1" required></label>
+              <label class="field"><span>并发数</span><input id="concurrency" type="number" min="1" max="32" step="1" required></label>
+              <label class="check-row full"><input type="checkbox" id="speed-test"><span>启用下载测速<small class="hint">仅在检测到 mihomo 内核时生效。</small></span></label>
+              <label class="field"><span>测速大小（MB）</span><input id="speed-mb" type="number" min="0" max="100" step="1"></label>
+              <label class="field full"><span>连通性测试地址</span><input id="test-url" type="url" required></label>
+              <label class="field full"><span>测速地址</span><input id="speed-url" type="text" required><small class="hint">可使用 %d 占位符表示字节数。</small></label>
+            </div>
+            <div id="settings-error" class="form-error-inline" role="alert"></div>
+          </div>
+          <div class="dialog-foot"><span class="spacer"></span><button type="button" id="reload-settings" class="button ghost-button">重新加载</button><button type="submit" id="save-settings" class="button primary-button">保存设置</button></div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="dialog-create-sub" class="form-dialog">
+    <form id="form-create-sub">
+      <div class="dialog-head"><div><h2>新建订阅</h2><p>每个订阅拥有独立的节点列表和访问令牌。</p></div><button type="button" class="dialog-close" data-close="dialog-create-sub" aria-label="关闭">×</button></div>
+      <div class="dialog-body">
+        <label class="field"><span>订阅名称</span><input id="sub-name-input" type="text" maxlength="48" required placeholder="例如：主力节点"></label>
+        <details><summary class="hint">高级：自定义 YAML 模板</summary><label class="field"><span>模板内容（留空使用本机 template.yaml 或空白模板）</span><textarea id="sub-template" spellcheck="false" placeholder="mixed-port: 7890&#10;proxies: []&#10;proxy-groups: ..."></textarea></label></details>
+        <div id="create-sub-error" class="form-error-inline" role="alert"></div>
+      </div>
+      <div class="dialog-foot"><button type="button" class="button ghost-button" data-close="dialog-create-sub">取消</button><button type="submit" id="create-sub-submit" class="button primary-button">创建</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-import" class="form-dialog wide">
+    <form id="form-import">
+      <div class="dialog-head"><div><h2>导入节点</h2><p>支持 VLESS、VMess、Trojan、Hysteria2、TUIC、AnyTLS、Shadowsocks，导入时自动去重。</p></div><button type="button" class="dialog-close" data-close="dialog-import" aria-label="关闭">×</button></div>
+      <div class="dialog-body">
+        <label class="field"><span>分享链接（每行一条）</span><textarea id="import-links" spellcheck="false" placeholder="vless://…&#10;trojan://…&#10;hysteria2://…"></textarea></label>
+        <label class="field"><span>节点 YAML（数组或包含 proxies 的对象）</span><textarea id="import-yaml" spellcheck="false" placeholder="proxies:&#10;  - name: 示例节点&#10;    type: trojan&#10;    server: example.com&#10;    port: 443&#10;    password: your-password"></textarea></label>
+        <label class="check-row"><input type="checkbox" id="import-country"><span>根据 IP 自动标记国家 / 地区<small class="hint">会向 ipwho.is 查询公网 IP 归属地。</small></span></label>
+        <details><summary class="hint">高级：复制到其他 IP</summary><label class="field"><span>目标 IP，每行一个</span><textarea id="import-servers" spellcheck="false" placeholder="203.0.113.10"></textarea></label></details>
+        <div id="import-error" class="form-error-inline" role="alert"></div>
+        <div id="import-result" class="hint"></div>
+      </div>
+      <div class="dialog-foot"><button type="button" class="button ghost-button" data-close="dialog-import">取消</button><button type="submit" id="import-submit" class="button primary-button">导入并保存</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-rename" class="form-dialog">
+    <form id="form-rename">
+      <div class="dialog-head"><div><h2>重命名节点</h2><p>名称会同步更新代理组和规则引用。</p></div><button type="button" class="dialog-close" data-close="dialog-rename" aria-label="关闭">×</button></div>
+      <div class="dialog-body"><label class="field"><span>节点名称</span><input id="rename-input" type="text" required></label><div id="rename-error" class="form-error-inline" role="alert"></div></div>
+      <div class="dialog-foot"><button type="button" class="button ghost-button" data-close="dialog-rename">取消</button><button type="submit" id="rename-submit" class="button primary-button">保存名称</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-user" class="form-dialog">
+    <form id="form-user">
+      <div class="dialog-head"><div><h2>创建用户</h2><p>新用户首次登录必须修改密码；留空密码会生成一次性随机密码。</p></div><button type="button" class="dialog-close" data-close="dialog-user" aria-label="关闭">×</button></div>
+      <div class="dialog-body">
+        <label class="field"><span>用户名</span><input id="new-username" type="text" minlength="3" maxlength="32" required autocomplete="off"></label>
+        <label class="field"><span>角色</span><select id="new-role"><option value="user">普通用户</option><option value="admin">管理员</option></select></label>
+        <label class="field"><span>初始密码（可选）</span><input id="new-password" type="password" minlength="10" autocomplete="new-password" placeholder="留空自动生成"></label>
+        <div id="user-error" class="form-error-inline" role="alert"></div>
+      </div>
+      <div class="dialog-foot"><button type="button" class="button ghost-button" data-close="dialog-user">取消</button><button type="submit" id="user-submit" class="button primary-button">创建</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-secret" class="form-dialog">
+    <div class="dialog-head"><div><h2 id="secret-title">一次性密码</h2><p>密码只在本次显示一次，请立即交给用户并提醒其登录后修改。</p></div><button type="button" class="dialog-close" data-close="dialog-secret" aria-label="关闭">×</button></div>
+    <div class="dialog-body"><div id="secret-text" class="secret-box mono"></div></div>
+    <div class="dialog-foot"><button type="button" id="secret-copy" class="button ghost-button">复制密码</button><button type="button" class="button primary-button" data-close="dialog-secret">我已保存</button></div>
+  </dialog>
+
+  <dialog id="dialog-password" class="form-dialog">
+    <form id="form-password">
+      <div class="dialog-head"><div><h2 id="password-title">修改密码</h2><p id="password-lead">密码使用 Argon2id 加盐存储，任何页面都不会回显明文。</p></div><button type="button" class="dialog-close" id="password-close" data-close="dialog-password" aria-label="关闭">×</button></div>
+      <div class="dialog-body">
+        <div id="force-note" class="force-note" hidden>当前为初始密码，必须修改后才能继续使用其他功能。</div>
+        <label class="field"><span>当前密码</span><input id="current-password" type="password" autocomplete="current-password" required></label>
+        <label class="field"><span>新密码（至少 10 个字符）</span><input id="new-password-user" type="password" minlength="10" autocomplete="new-password" required></label>
+        <label class="field"><span>确认新密码</span><input id="confirm-password" type="password" minlength="10" autocomplete="new-password" required></label>
+        <div id="password-error" class="form-error-inline" role="alert"></div>
+      </div>
+      <div class="dialog-foot"><button type="button" id="password-cancel" class="button ghost-button" data-close="dialog-password">取消</button><button type="submit" id="password-submit" class="button primary-button">保存新密码</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-yaml" class="form-dialog wide">
+    <div class="dialog-head"><div><h2>YAML 预览</h2><p>这是当前订阅公开地址返回的内容。</p></div><button type="button" class="dialog-close" data-close="dialog-yaml" aria-label="关闭">×</button></div>
+    <div class="dialog-body"><textarea id="yaml-text" readonly spellcheck="false"></textarea></div>
+    <div class="dialog-foot"><button type="button" id="yaml-copy" class="button ghost-button">复制 YAML</button><button type="button" class="button primary-button" data-close="dialog-yaml">关闭</button></div>
+  </dialog>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+</body>
+</html>

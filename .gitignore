@@ -3,3 +3,4 @@
 proxy-yaml-web
 dist/
 .DS_Store
+data/

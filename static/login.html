@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>登录 · Proxy YAML</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/console.css">
+  <script src="/login.js" defer></script>
+</head>
+<body class="auth-body">
+  <main class="auth-card">
+    <div class="auth-brand">
+      <span class="brand-mark" aria-hidden="true">P<span>Y</span></span>
+      <div>
+        <strong>Proxy YAML</strong>
+        <p>订阅管理控制台</p>
+      </div>
+    </div>
+    <h1>登录</h1>
+    <p class="auth-lead">使用管理员分配的账号登录。本系统不开放注册。</p>
+    <form id="login-form" novalidate>
+      <label class="field">
+        <span>用户名</span>
+        <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <div id="login-error" class="form-error" role="alert" hidden></div>
+      <button id="login-submit" class="button primary auth-submit" type="submit">登录</button>
+    </form>
+    <p class="auth-foot">没有账号？请联系管理员创建。首次登录后需要修改初始密码。</p>
+  </main>
+</body>
+</html>

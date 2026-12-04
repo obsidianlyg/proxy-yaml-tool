@@ -10,9 +10,20 @@ services:
       # 默认仅绑定本机回环地址，与直接运行保持一致的安全边界。
       # 如需局域网或远程访问，可通过 LISTEN_HOST=0.0.0.0 启动，或改为 "8732:8732"。
       - "${LISTEN_HOST:-127.0.0.1}:${LISTEN_PORT:-8732}:8732"
-    # 镜像已内置默认 template.yaml；如需使用自定义模板，取消下面注释并替换为本机模板路径：
-    # volumes:
-    #   - ./template.yaml:/app/template.yaml:ro
+    environment:
+      # 首次启动时用于创建管理员。留空则随机生成一次密码并打印到容器日志。
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_INITIAL_PASSWORD: "${ADMIN_INITIAL_PASSWORD:-}"
+    volumes:
+      # 账号、订阅、节点和检测结果都保存在这个卷里，删除容器不会丢失。
+      - proxy-yaml-data:/app/data
+      # 如需代理级检测与测速，把本机 mihomo 二进制挂载进来，并在 command 里加 -mihomo /app/mihomo
+      # - /path/to/mihomo:/app/mihomo:ro
+    # 只读根文件系统；检测临时配置写入 /app/data，因此不再需要 /tmp。
     read_only: true
     security_opt:
       - no-new-privileges:true
+    # command: ["-listen", "0.0.0.0:8732", "-template", "/app/template.yaml", "-data", "/app/data", "-mihomo", "/app/mihomo"]
+
+volumes:
+  proxy-yaml-data:
